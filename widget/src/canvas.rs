@@ -287,7 +287,7 @@ where
         _style: &renderer::Style,
         layout: Layout<'_>,
         cursor: mouse::Cursor,
-        _viewport: &Rectangle,
+        viewport: &Rectangle,
     ) {
         let bounds = layout.bounds();
 
@@ -295,19 +295,26 @@ where
             return;
         }
 
+        let Some(clip_bounds) = bounds.intersection(viewport) else {
+            return;
+        };
+
         let state = tree.state.downcast_ref::<P::State>();
 
-        renderer.with_translation(
-            Vector::new(bounds.x, bounds.y),
-            |renderer| {
-                let layers =
-                    self.program.draw(state, renderer, theme, bounds, cursor);
+        renderer.with_layer(clip_bounds, |renderer| {
+            renderer.with_translation(
+                Vector::new(bounds.x, bounds.y),
+                |renderer| {
+                    let layers = self
+                        .program
+                        .draw(state, renderer, theme, bounds, cursor);
 
-                for layer in layers {
-                    renderer.draw_geometry(layer);
-                }
-            },
-        );
+                    for layer in layers {
+                        renderer.draw_geometry(layer);
+                    }
+                },
+            );
+        });
     }
 }
 
